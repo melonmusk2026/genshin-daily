@@ -7,11 +7,13 @@ on:
 
 permissions: {}
 
+concurrency: genshin-daily # redeemed.json 커밋이 겹치지 않게 한 번에 하나만 실행
+
 jobs:
   run:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # redeemed.json(리딤 기록) 커밋
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
@@ -26,6 +28,22 @@ jobs:
           GENSHIN_UID: ${{ secrets.GENSHIN_UID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Save redeem history
+        if: always()
+        # 다른 곳(ssal 등)이 그 사이 같은 파일을 바꿨어도 덮어쓰지 않게: 최신본에 이번 실행분을 합쳐서 push
+        run: |
+          cp redeemed.json "$RUNNER_TEMP/mine.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            jq -s '.[0] + .[1]' "$RUNNER_TEMP/mine.json" redeemed.json > "$RUNNER_TEMP/merged.json" # 같은 코드는 원격 기록 유지
+            cp "$RUNNER_TEMP/merged.json" redeemed.json
+            git diff --quiet -- redeemed.json && exit 0
+            git commit -qam "Update redeem history" && git push -q && exit 0
+            sleep 5
+          done
+          exit 1
 
   keepalive: # 60일 무활동 시 스케줄이 꺼지는 것 방지
     if: github.event_name == 'schedule'

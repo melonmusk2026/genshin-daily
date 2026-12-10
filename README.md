@@ -8,17 +8,23 @@
 
 1. **쿠키 갱신**: `STOKEN`으로 `ltoken_v2`, `cookie_token_v2`를 매번 새로 발급 (`STOKEN`이 없으면 붙여넣은 쿠키 사용)
 2. **출석**: HoYoLAB 일일 출석 보상 수령
-3. **리딤**: [hoyo-codes](https://hoyo-codes.seria.moe/codes?game=genshin) 에서 유효한 코드 목록을 받아 6초 간격으로 하나씩 입력 (쿨다운 시 재시도)
+3. **리딤**: [hoyo-codes](https://hoyo-codes.seria.moe/codes?game=genshin) + [ennead](https://api.ennead.cc/mihoyo/genshin/codes) 두 곳의 유효 코드 목록을 합쳐서 (한쪽에만 올라오는 코드가 있음, 한쪽이 죽어도 진행) 6초 간격으로 하나씩 입력 (쿨다운 시 재시도). `redeemed.json`에 있는 코드(이미 성공/이미 사용)는 **다시 보내지 않는다** — 이미 받은 코드를 또 넣으면 서버는 성공을 주는데 게임엔 빈 우편만 오는 경우가 있어서. 실행 후 Actions가 이 파일을 커밋한다
 4. **알림**: Telegram으로 요약 전송. 실패하면 workflow도 실패 처리되어 GitHub 메일도 온다
 
 ```
-[원신 자동]
-✅ 출석: 오늘 이미 완료
-🎁 코드 14개 확인 · 새로 입력 1 · 이미 사용 13
-  • 2026-10-05 07:01 NEWCODE123 → Primogem x60, Mora x10000
+🌙 원신 자동 · 12/05 08:27
+
+✅ 출석 완료 — 📘 모험가의 경험 ×2
+🎁 코드 10개 — 새로 2 · 이미 사용 8
+
+🔑 ANASTASYA  08:27
+    🪙 모라 20,000
+    📘 영웅의 경험 ×2
+    ⛏️ 정제용 마법 광물 ×2
 ```
 
-새로 입력한 코드는 시각·보상과 함께 표시되므로 Telegram 대화 기록이 리딤 이력이 된다.
+코드명은 탭하면 복사된다. 처음 보는 아이템은 ❔ 아이콘으로 표시된다. 리딤 이력은 `redeemed.json`(코드별 상태·시각, UTC), Telegram 대화 기록, GitHub Actions 실행 로그(90일 보관 후 자동 삭제)에 남는다.
+
 
 ## 파일
 
@@ -26,6 +32,7 @@
 |---|---|
 | `checkin.py` | 출석 + 리딤 + 알림 (Actions에서 실행) |
 | `manage.py` | 로컬 관리: `.env` 갱신 → GitHub Secrets 동기화 |
+| `redeemed.json` | 처리한 리딤 코드 기록 (`redeemed`: 이 프로젝트가 성공, `claimed`: 이미 사용으로 나옴). Actions가 자동 커밋 |
 | `.env` | 쿠키/토큰 원본 (git 제외) |
 | `.github/workflows/daily.yml` | 매일 01:30 KST 실행 + 60일 무활동 비활성화 방지(keepalive) |
 
