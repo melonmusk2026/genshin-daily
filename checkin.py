@@ -41,6 +41,33 @@ def env(name: str) -> str:
     return os.environ.get(name, "").strip()
 
 
+TELEGRAM_RETRY_DELAYS = (3, 10)  # 2·3번째 시도 전 대기(초). 순간적인 연결 끊김 대비 (ssal과 같은 방식)
+
+
+async def telegram_send(session: aiohttp.ClientSession, url: str, payload: dict) -> tuple[int, str]:
+    """전송 1건 → (HTTP 상태, 응답). 네트워크 오류·5xx·429는 최대 3번까지 다시 보낸다.
+    400 같은 4xx는 다시 보내도 같으므로 바로 돌려준다 (HTML 거부 시 일반 텍스트 재전송용)."""
+    status, body = 0, ""
+    for attempt in range(len(TELEGRAM_RETRY_DELAYS) + 1):
+        wait = TELEGRAM_RETRY_DELAYS[attempt] if attempt < len(TELEGRAM_RETRY_DELAYS) else 0
+        try:
+            async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=20)) as r:
+                status, body = r.status, await r.text()
+        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+            status, body = 0, repr(e)
+        if status == 200 or (400 <= status < 500 and status != 429):
+            return status, body
+        print(f"Telegram 전송 실패({status or '연결 오류'}, {attempt + 1}번째): {body[:200]}")
+        if status == 429:
+            try:
+                wait = min(float(json.loads(body)["parameters"]["retry_after"]), 30)
+            except (ValueError, KeyError, TypeError):
+                pass
+        if attempt < len(TELEGRAM_RETRY_DELAYS):
+            await asyncio.sleep(wait)
+    return status, body
+
+
 async def notify(text: str) -> None:
     token, chat_id = env("TELEGRAM_BOT_TOKEN"), env("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
@@ -48,12 +75,15 @@ async def notify(text: str) -> None:
         return
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     async with aiohttp.ClientSession() as session:
-        async with session.post(url, json={"chat_id": chat_id, "text": text, "parse_mode": "HTML"}) as r:
-            if r.status == 200:
-                return
-            print(f"Telegram HTML 전송 실패({r.status}): {await r.text()} → 일반 텍스트로 재전송")
-        plain = html.unescape(re.sub(r"</?(b|i|code)>", "", text))
-        await session.post(url, json={"chat_id": chat_id, "text": plain})
+        status, body = await telegram_send(session, url, {"chat_id": chat_id, "text": text, "parse_mode": "HTML"})
+        if status == 200:
+            return
+        if status == 400:  # HTML 서식을 거부함 → 서식 없이 다시
+            print(f"Telegram HTML 거부: {body[:200]} → 일반 텍스트로 재전송")
+            plain = html.unescape(re.sub(r"</?(b|i|code)>", "", text))
+            status, body = await telegram_send(session, url, {"chat_id": chat_id, "text": plain})
+        if status != 200:
+            print(f"Telegram 알림 최종 실패({status}): {body[:200]}")
 
 
 async def build_cookies() -> tuple[dict[str, str], str]:
@@ -155,7 +185,8 @@ def format_reward(name: str, amount: str) -> str:
     if icon is None:
         icon = next((i for words, i in REWARD_ICONS if any(w in key for w in words)), "❔")  # 처음 보는 아이템
     num = f"{int(amount):,}" if amount.isdigit() else amount
-    return f"{icon} {html.escape(label)} {num}" if key == "mora" else f"{icon} {html.escape(label)} ×{num}"
+    # 모라는 개수가 아니라 금액이라 × 없이 (출석 보상은 한글 '모라'로 옴)
+    return f"{icon} {html.escape(label)} {num}" if icon == "🪙" else f"{icon} {html.escape(label)} ×{num}"
 
 
 def format_rewards(rewards: str) -> str:
