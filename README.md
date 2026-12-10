@@ -32,7 +32,7 @@
 |---|---|
 | `checkin.py` | 출석 + 리딤 + 알림 (Actions에서 실행) |
 | `manage.py` | 로컬 관리: `.env` 갱신 → GitHub Secrets 동기화 |
-| `redeemed.json` | 처리한 리딤 코드 기록 (`redeemed`: 이 프로젝트가 성공, `claimed`: 이미 사용으로 나옴). Actions가 자동 커밋 |
+| `redeemed.json` | 처리한 리딤 코드 기록 (`redeemed`: 성공, `claimed`: 이미 사용으로 나옴, `"by": "ssal"`: ssal이 넣은 것). Actions와 ssal(NAS)이 같이 읽고 쓰는 공유 기록 — 어느 쪽이 먼저 돌든 같은 코드를 두 번 보내지 않는다 |
 | `.env` | 쿠키/토큰 원본 (git 제외) |
 | `.github/workflows/daily.yml` | 매일 01:30 KST 실행 + 60일 무활동 비활성화 방지(keepalive) |
 
