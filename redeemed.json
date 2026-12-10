@@ -127,5 +127,25 @@
     "status": "claimed",
     "at": "2026-12-11T00:00:00Z",
     "note": "사용자가 직접 입력"
+  },
+  "QYJWQVRI39BE": {
+    "status": "claimed",
+    "at": "2026-12-10T15:23:48Z"
+  },
+  "QYJW21ZVV5Z8": {
+    "status": "claimed",
+    "at": "2026-12-10T15:23:54Z"
+  },
+  "QYJW92K1DS3X": {
+    "status": "claimed",
+    "at": "2026-12-10T15:24:01Z"
+  },
+  "YSUQJBOHAYII": {
+    "status": "claimed",
+    "at": "2026-12-10T15:24:07Z"
+  },
+  "GS73XOQOTQ": {
+    "status": "claimed",
+    "at": "2026-12-10T15:24:13Z"
   }
 }
