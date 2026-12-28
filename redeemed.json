@@ -193,5 +193,10 @@
   "IVYY41SS212I": {
     "status": "redeemed",
     "at": "2026-12-24T21:23:48Z"
+  },
+  "HAPPYNEWYEAR": {
+    "status": "redeemed",
+    "at": "2026-12-28T03:34:24Z",
+    "by": "ssal"
   }
 }
